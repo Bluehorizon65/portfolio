@@ -25,7 +25,7 @@ Safety gates (enforced by `build.mjs` and re-checked by `check.mjs`):
 
 ## Deploy (free: GitHub Pages)
 1. Create a public repo `portfolio` on GitHub (no README), then push (commands in the workspace README).
-2. Repo → Settings → Pages → Source: **GitHub Actions**. The `deploy` workflow builds, runs `check.mjs`, and publishes `dist/`.
+2. Create a personal access token with Pages write permission and add it as the repository Actions secret `PAGES_ENABLEMENT_TOKEN`. The `deploy` workflow uses it to enable GitHub Pages if needed, then builds, runs `check.mjs`, and publishes `dist/`.
 3. The site appears at `https://bluehorizon65.github.io/portfolio/` (`site.url` in `site.json`). If you use another host or a custom domain, update `site.url` so the canonical and OG URLs are correct.
 
 GitHub Pages is free for public repositories and needs no card. It's static hosting only, which is all this site needs.
