@@ -1,0 +1,183 @@
+{
+  "_readme": "All site text lives here. Edit, then run `node build.mjs`. Links render only when \"verified\": true. Items with \"publish\": false are skipped.",
+  "site": {
+    "url": "https://bluehorizon65.github.io/portfolio",
+    "title": "Hisham Raihan · Backend and applied-ML engineer",
+    "description": "Hisham Raihan builds backend systems that keep working when things break, and ML tools that explain their decisions.",
+    "og_image": "assets/og.png"
+  },
+  "person": {
+    "name": "Hisham Raihan",
+    "greeting": "Hi, I'm Hisham.",
+    "headline": "I build backend systems that keep working when things break, and machine-learning tools that explain themselves.",
+    "intro": "Computer science student at Karunya (CGPA 9.16, graduating 2027), based in Coimbatore and open to Bengaluru or remote work. I started in ML research, then moved toward backend engineering, because keeping a system correct turned out to be the harder and more interesting problem.",
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/Bluehorizon65", "verified": true },
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/hisham-raihan1", "verified": true },
+      { "label": "Hugging Face", "url": "https://huggingface.co/thinkingnew", "verified": true }
+    ],
+    "email": { "address": "", "publish": false },
+    "resume": { "file": "assets/Hisham_Raihan_Resume.pdf", "publish": false }
+  },
+  "projects": [
+    {
+      "slug": "tollgate",
+      "publish": true,
+      "name": "Tollgate",
+      "tagline": "Identity checks that survive a provider outage",
+      "summary": "A verification service that sends each identity check to an outside provider, retries and switches providers when one fails, ignores duplicate replies, and tells the customer's app the result exactly once.",
+      "theme": { "bg": "#0b6e4f", "accent": "#ffc845", "ink": "#ffffff" },
+      "stack": ["Python", "FastAPI", "PostgreSQL", "SQLite", "Docker", "GitHub Actions"],
+      "results": [
+        "50 identical requests sent at the same instant created exactly 1 case.",
+        "Two separate processes sharing one Postgres queue handled 400 checks with no provider called twice.",
+        "Found a database bottleneck by measuring, and cut the slowest 1% of requests from 2.9 s to 1.7 s."
+      ],
+      "image": { "src": "assets/tollgate-dashboard.png", "alt": "Tollgate showing a check's route: two failed tries at the first provider, a switch to the second, approval, and the result delivered on the second try" },
+      "links": [
+        { "label": "Code on GitHub", "url": "https://github.com/Bluehorizon65/tollgate", "verified": false },
+        { "label": "Try the live demo", "url": "", "verified": false }
+      ],
+      "case_study": {
+        "problem": "A compliance platform sends each identity check to one of many outside providers. Providers time out, answer late, repeat their replies and use their own status words, and the customer's app retries too. The platform still has to create one case per request, apply one decision and tell the customer reliably.",
+        "role": "Designed, built, tested and documented it alone as an independent project. The providers are simulated and every person in it is made up.",
+        "flow": [
+          "The app sends a check with a unique request key.",
+          "Tollgate stores the case and a job to process it in one database transaction.",
+          "A worker takes the job, asks the provider and waits a bounded time.",
+          "On a timeout it waits, retries, then switches provider; if all fail, a person decides.",
+          "Provider replies are de-duplicated and put back in order.",
+          "The decision and the message to the customer's app are saved together, then delivered with retries."
+        ],
+        "decisions": [
+          { "title": "Let the database prevent duplicates", "body": "Checking for a duplicate in code and then inserting can race when two requests arrive together. A unique constraint on the request key lets exactly one insert win. Measured: 50 simultaneous duplicates, 1 case." },
+          { "title": "A queue in the database before a message broker", "body": "Saving the job in the same transaction as the case means neither can exist without the other, with no extra infrastructure. A broker earns its place once polling the table becomes a measurable cost." },
+          { "title": "Never guess an unknown answer", "body": "When a provider returns a status Tollgate doesn't recognise, the case goes to a person and the raw answer is kept next to the normalised one." },
+          { "title": "No arbitrary webhook addresses", "body": "Results are only sent to destinations on a server-side list, so nobody can make the server send requests to addresses of their choosing." }
+        ],
+        "hard_problem": {
+          "title": "Two slowdowns, both found by measuring",
+          "body": "The first benchmark showed a 2.9 s worst case on SQLite. It came from a disk sync on every save, and a safe setting change brought it to 1.7 s. On Postgres the first numbers were worse still. Timing a single save showed 43 ms inside Docker on Windows, against 1.6 ms without the disk sync, so the disk was the bottleneck, not the design. With fast saves, throughput grew from 7.5 to 53 checks a second as workers went from 1 to 8."
+        },
+        "testing": "25 automated tests run on both SQLite and Postgres. They cover simultaneous duplicates, timeout and failover with exactly one decision, a provider that stays down, replies that arrive twice or out of order, delivery that fails and is resent, and a worker that crashes mid-job. Both Docker images were built and smoke-tested.",
+        "limits": "The providers are simulated. It hasn't run against a hosted database over the internet yet. A provider that never calls back leaves the case waiting."
+      }
+    },
+    {
+      "slug": "casefile",
+      "publish": true,
+      "name": "Casefile",
+      "tagline": "A fraud review desk that shows its reasoning",
+      "summary": "A tool for fraud analysts: choose how many applications the team can check each day, see which frauds that catches, and open each case to see exactly why the model flagged it.",
+      "theme": { "bg": "#18263a", "accent": "#f2b134", "ink": "#ffffff" },
+      "stack": ["Python", "LightGBM", "NumPy", "pandas", "FastAPI", "SQLite"],
+      "results": [
+        "Reviewing the top 20 applications a day caught 110 of 118 frauds in a held-out month; simple rules caught 100.",
+        "Every explanation is the model's own exact calculation, checked automatically.",
+        "Built with no peeking at the future: tested on later days, with a row-by-row leakage test."
+      ],
+      "image": { "src": "assets/casefile-workbench.png", "alt": "Casefile with a capacity slider, a grid of fraud cases caught and missed, a review list and a case explaining why it was flagged" },
+      "links": [
+        { "label": "Code on GitHub", "url": "https://github.com/Bluehorizon65/casefile", "verified": false },
+        { "label": "Try the live demo", "url": "", "verified": false }
+      ],
+      "case_study": {
+        "problem": "A model can score every new account application, but a fraud team can only check so many a day. Analysts need the right cases first, evidence they can verify, and a clear picture of what their capacity costs in missed fraud.",
+        "role": "Designed the generated data, the features, the evaluation, the API and the interface alone. All data is generated, so the results describe the method, not real-world performance.",
+        "flow": [
+          "Generate 120 days of applications: fraud rings, lone fraudsters, honest look-alikes, and imperfect records.",
+          "Build features only from what was known at the time of each application.",
+          "Train on the first 84 days, tune on the next 16, test on the last 20.",
+          "Compare the model with a simple rules baseline on the test days.",
+          "Store each case's exact feature contributions for the explanation.",
+          "Analysts review, decide, and see how the case turned out."
+        ],
+        "decisions": [
+          { "title": "Test on the future, not a random sample", "body": "A random split puts members of the same fraud ring in both training and testing and flatters the score. Testing on later days is how the model would actually be used." },
+          { "title": "Think in team capacity, not a score cut-off", "body": "Daily volume changes, so a fixed cut-off over- or under-fills the queue. Taking the top N each day caught 110 of 118 frauds at 20 a day." },
+          { "title": "Explanations that are the model", "body": "The reasons shown are the model's exact per-feature contributions, which add up to its score. A test recomputes the score from them." },
+          { "title": "Keep the simple rules visible", "body": "Analysts trust rules they can read, and showing both makes it clear what the model adds." }
+        ],
+        "hard_problem": {
+          "title": "When a false alarm isn't false",
+          "body": "Most of the highest-scoring cases marked 'not fraud' turned out to be real fraud that was never confirmed in the records, a mistake I built into the data because real records have it too. The demo shows both kinds: an honest customer flagged because of a brand-new email address and an internet phone number, and a fraud the records missed."
+        },
+        "testing": "17 automated tests check the metrics against hand calculations, recompute every history feature row by row to prove nothing leaks from the future, confirm the explanations match the model, and cover the API. Training in Linux Docker reproduced the Windows numbers exactly.",
+        "limits": "I designed the patterns in the data, so good numbers show the method works, not that it would catch real fraud. Scores aren't calibrated, and analyst decisions don't feed back into training yet."
+      }
+    },
+    {
+      "slug": "clearlist",
+      "publish": true,
+      "name": "Clearlist",
+      "tagline": "Sanctions screening that explains every match",
+      "summary": "Checks names against the real US sanctions list despite typos, reordered names and different spellings, shows which words matched and why, and re-checks only the affected customers when the list changes.",
+      "theme": { "bg": "#23215e", "accent": "#e9c46a", "ink": "#ffffff" },
+      "stack": ["Python", "FastAPI", "SQLite", "Docker", "OFAC open data"],
+      "results": [
+        "Caught 97.6% of name variants of listed people in a held-out test, with 18.6 false alerts per 1,000 ordinary customers.",
+        "81 times faster than comparing every name, and made the same alert decision in 119 of 120 checks.",
+        "After a list update, re-checked customers 13.6 times faster than starting over, with identical alerts."
+      ],
+      "image": { "src": "assets/clearlist-screening.png", "alt": "Clearlist showing a possible match: the typed name and the listed name compared word by word" },
+      "links": [
+        { "label": "Code on GitHub", "url": "https://github.com/Bluehorizon65/clearlist", "verified": false },
+        { "label": "Try the live demo", "url": "", "verified": false }
+      ],
+      "case_study": {
+        "problem": "The same person is spelt many ways across systems: reversed names, dropped middle names, typos, transliterations like Mohammed and Muhammad, aliases. Screening too strictly misses sanctioned people; too loosely buries analysts in false alerts. And the list changes all the time.",
+        "role": "Designed and built the data pipeline, the matching, the evaluation and the interface alone. The list data is the real, public US Treasury list; every customer is made up.",
+        "flow": [
+          "Download the official list, record its fingerprint, and read names, aliases, birth years and nationalities.",
+          "Normalise names: accents, titles, word order, particles like 'al' and 'bin', company endings.",
+          "Find likely candidates quickly with an index built for spelling variants.",
+          "Score each candidate word by word, and adjust for birth year and nationality.",
+          "Raise an alert above a threshold chosen on a separate validation set.",
+          "When the list changes, re-check only the customers the new entries could match."
+        ],
+        "decisions": [
+          { "title": "Recall first", "body": "Missing a sanctioned person costs far more than an extra review, so the threshold is the strictest one that still catches 97% of validation cases." },
+          { "title": "Birth year as a tie-breaker", "body": "A conflicting birth year lowers the score. On the test set it cut false alerts from 22.6 to 18.6 per 1,000 customers and raised recall." },
+          { "title": "Check the speed-up against the slow way", "body": "The fast candidate search was compared with comparing every name. It gave the same alert decision in 119 of 120 checks; the one difference was a false alert that only the slow way raised." },
+          { "title": "Fresh test data after tuning", "body": "After studying the first test results I changed two rules, so I generated a new benchmark before reporting numbers. The first run is kept for the record." }
+        ],
+        "hard_problem": {
+          "title": "Bugs that only appeared with real data",
+          "body": "Some aliases exist only inside free-text remarks on the list, so the parser missed them until a test failed. Three-letter acronyms were wrongly treated as spelling variants of longer words. And when a list entry changed while an alert was still open, a second duplicate alert appeared. A benchmark comparison caught that: 35 alerts against the expected 31."
+        },
+        "testing": "47 automated tests use a fixture of real list entries. They check Jaro-Winkler against published values, normalisation, aliases hidden in remarks, version comparison, monitoring only the affected customers, suppression of cleared alerts and the API. The benchmark covers about 2,000 labelled queries.",
+        "limits": "Only the US sanctions list, no UN, EU or politically exposed persons lists. It matches on name, birth year and nationality only. Pure Python is fine for single checks but slow for millions."
+      }
+    },
+    {
+      "slug": "wanderouz",
+      "publish": false,
+      "name": "Wanderouz",
+      "tagline": "PENDING",
+      "summary": "PENDING: written only from facts you confirm.",
+      "theme": { "bg": "#0e7490", "accent": "#fde68a", "ink": "#ffffff" },
+      "stack": [],
+      "results": [],
+      "image": null,
+      "links": [],
+      "case_study": null
+    }
+  ],
+  "ml_work": [
+    { "title": "Published fine-tuned models", "body": "Domain adapters on Hugging Face (metro_adapter, llama-investor, llama_invs_adapter), fine-tuned with QLoRA and Unsloth.", "link": { "label": "See them on Hugging Face", "url": "https://huggingface.co/thinkingnew", "verified": true } },
+    { "title": "MetroSphere, Smart India Hackathon 2025", "body": "A team project that won the institution round: a transit assistant that answers from official documents using retrieval-augmented generation.", "link": null },
+    { "title": "Amazon ML Challenge 2025", "body": "Price prediction combining product images and structured data, around rank 2,000 of 15,000 teams.", "link": null },
+    { "title": "Research and patents", "body": "A conference presentation on private, on-device financial document reading, and three published Indian patent applications in computer vision and IoT.", "link": null }
+  ],
+  "experience": [
+    { "role": "AI and Software Developer Intern", "org": "Karunya University", "dates": "May 2025 – Dec 2025", "publish": true,
+      "points": ["Built a Python retrieval pipeline that turns unstructured academic documents into searchable knowledge for curriculum planning.", "Cleaned and prepared institutional data for reporting, and worked with staff on requirements."] },
+    { "role": "Co-CEO", "org": "Wanderouz", "dates": "PENDING", "publish": false, "points": [] }
+  ],
+  "skills": [
+    { "group": "Languages", "items": ["Python", "SQL", "JavaScript", "C/C++"] },
+    { "group": "Backend", "items": ["FastAPI", "REST APIs", "PostgreSQL", "SQLite", "Docker", "GitHub Actions"] },
+    { "group": "Reliability", "items": ["Idempotency", "Retries and backoff", "Job queues", "Transactional outbox", "Signed webhooks"] },
+    { "group": "Machine learning", "items": ["PyTorch", "LightGBM", "pandas", "Hugging Face", "RAG", "Fine-tuning", "Evaluation"] }
+  ]
+}

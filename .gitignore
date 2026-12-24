@@ -1,0 +1,5 @@
+dist/
+.playwright-mcp/
+.DS_Store
+# Never commit a resume PDF unless person.resume.publish is true in content/site.json
+*.pdf
